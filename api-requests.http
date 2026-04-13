@@ -1,0 +1,134 @@
+### Banking Simulator — Sample API Requests
+### Use with IntelliJ IDEA HTTP Client (Tools → HTTP Client → Open HTTP Client)
+### Or import into Postman
+
+@baseUrl = http://localhost:8080
+
+### ============================================================
+### ACCOUNT MANAGEMENT
+### ============================================================
+
+### 1. Get All Accounts
+GET {{baseUrl}}/api/accounts
+
+### 2. Get Bank Summary
+GET {{baseUrl}}/api/accounts/summary
+
+### 3. Create a SAVINGS Account
+POST {{baseUrl}}/api/accounts
+Content-Type: application/json
+
+{
+  "holderName": "Raj Kumar",
+  "email": "raj@example.com",
+  "initialBalance": 5000.00,
+  "accountType": "SAVINGS"
+}
+
+### 4. Create a CHECKING Account
+POST {{baseUrl}}/api/accounts
+Content-Type: application/json
+
+{
+  "holderName": "Priya Sharma",
+  "email": "priya@example.com",
+  "initialBalance": 3000.00,
+  "accountType": "CHECKING"
+}
+
+### 5. Get Specific Account (replace ACC123456789 with actual number)
+GET {{baseUrl}}/api/accounts/ACC123456789
+
+### 6. Get Account Balance
+GET {{baseUrl}}/api/accounts/ACC123456789/balance
+
+### 7. Deactivate Account
+PUT {{baseUrl}}/api/accounts/ACC123456789/deactivate
+
+### 8. Reactivate Account
+PUT {{baseUrl}}/api/accounts/ACC123456789/reactivate
+
+### ============================================================
+### TRANSACTIONS
+### ============================================================
+
+### 9. Deposit Money
+POST {{baseUrl}}/api/transactions/deposit
+Content-Type: application/json
+
+{
+  "accountNumber": "ACC123456789",
+  "amount": 2000.00,
+  "description": "Salary credit"
+}
+
+### 10. Withdraw Money
+POST {{baseUrl}}/api/transactions/withdraw
+Content-Type: application/json
+
+{
+  "accountNumber": "ACC123456789",
+  "amount": 500.00,
+  "description": "ATM withdrawal"
+}
+
+### 11. Transfer Money Between Accounts
+POST {{baseUrl}}/api/transactions/transfer
+Content-Type: application/json
+
+{
+  "fromAccountNumber": "ACC123456789",
+  "toAccountNumber": "ACC987654321",
+  "amount": 1500.00,
+  "description": "Monthly rent"
+}
+
+### 12. Get All Transactions
+GET {{baseUrl}}/api/transactions
+
+### 13. Get Account Transaction History
+GET {{baseUrl}}/api/transactions/account/ACC123456789
+
+### ============================================================
+### REPORTS & ALERTS
+### ============================================================
+
+### 14. Generate Account Statement (saves .txt to reports/ folder)
+GET {{baseUrl}}/api/reports/account/ACC123456789/statement
+
+### 15. Generate Bank Summary Report
+GET {{baseUrl}}/api/reports/summary
+
+### 16. List All Generated Reports
+GET {{baseUrl}}/api/reports/list
+
+### 17. Read a Specific Report (replace filename)
+GET {{baseUrl}}/api/reports/statement_ACC123456789_20240101_120000.txt
+
+### 18. Get Accounts Below Low Balance Threshold
+GET {{baseUrl}}/api/reports/alerts/low-balance
+
+### ============================================================
+### ERROR CASES (for testing exception handling)
+### ============================================================
+
+### 19. Try to overdraft (should return 400 Insufficient Funds)
+POST {{baseUrl}}/api/transactions/withdraw
+Content-Type: application/json
+
+{
+  "accountNumber": "ACC123456789",
+  "amount": 9999999.00,
+  "description": "Overdraft test"
+}
+
+### 20. Get non-existent account (should return 404)
+GET {{baseUrl}}/api/accounts/ACC000000000
+
+### 21. Create account with missing fields (should return 400 validation error)
+POST {{baseUrl}}/api/accounts
+Content-Type: application/json
+
+{
+  "initialBalance": 1000.00
+}

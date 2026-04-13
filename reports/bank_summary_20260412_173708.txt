@@ -1,0 +1,27 @@
+============================================================
+         BANKING SIMULATOR — BANK SUMMARY REPORT            
+============================================================
+Generated        : 2026-04-12 17:37:08
+
+ACCOUNTS
+------------------------------------------------------------
+Total Accounts   : 4
+Active           : 4
+Inactive         : 0
+Total Balance    : ₹45000.00
+
+TRANSACTIONS
+------------------------------------------------------------
+Total            : 6
+Successful       : 6
+Failed           : 0
+
+ACCOUNT DETAILS
+------------------------------------------------------------
+Account No           Holder               Balance      Type       Status  
+------------------------------------------------------------
+ACC428875990         Raj Kumar            ₹16500.00    SAVINGS    ACTIVE  
+ACC397344766         Priya Sharma         ₹13000.00    CHECKING   ACTIVE  
+ACC976910055         Amit Patel           ₹500.00      CURRENT    ACTIVE  
+ACC824515902         vaishu               ₹15000.00    SAVINGS    ACTIVE  
+============================================================

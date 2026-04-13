@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Banking Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#060810;--surface:#0d1117;--s2:#131b27;--s3:#1a2438;
+  --border:#1e2d45;--border2:#243452;
+  --text:#e2e8f4;--muted:#5a7099;--dim:#8aa0c0;
+  --green:#22d3a5;--red:#f05d5d;--yellow:#f5b942;--blue:#4d9fff;--purple:#a78bfa;
+  --accent:#00c8ff;--accent2:#0077cc;
+  --radius:10px;--shadow:0 8px 32px rgba(0,0,0,.5);
+}
+body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 2rem;height:60px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.logo{font-size:1.15rem;font-weight:700;color:var(--accent);display:flex;align-items:center;gap:.5rem}
+.logo span{color:var(--text)}
+.header-nav{display:flex;gap:.25rem}
+.nav-btn{padding:.4rem .9rem;border-radius:6px;border:none;background:transparent;color:var(--muted);font-family:inherit;font-size:.82rem;font-weight:500;cursor:pointer;transition:all .2s}
+.nav-btn:hover,.nav-btn.active{background:var(--s3);color:var(--accent)}
+.h2-link{font-size:.78rem;color:var(--muted);text-decoration:none;border:1px solid var(--border);padding:.3rem .7rem;border-radius:6px;transition:all .2s}
+.h2-link:hover{border-color:var(--accent);color:var(--accent)}
+
+.stats-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;padding:1.25rem 2rem;background:var(--surface);border-bottom:1px solid var(--border)}
+.stat{background:var(--s2);border:1px solid var(--border);border-radius:var(--radius);padding:.9rem 1.1rem;transition:border-color .2s,transform .2s}
+.stat:hover{border-color:var(--border2);transform:translateY(-1px)}
+.stat-label{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:.4rem}
+.stat-value{font-family:'JetBrains Mono',monospace;font-size:1.55rem;font-weight:500;line-height:1}
+.stat.accounts .stat-value{color:var(--blue)}
+.stat.txns     .stat-value{color:var(--purple)}
+.stat.alerts   .stat-value{color:var(--yellow)}
+
+.app{flex:1;display:flex;overflow:hidden}
+.sidebar{width:220px;background:var(--surface);border-right:1px solid var(--border);padding:1rem;flex-shrink:0;overflow-y:auto}
+.main{flex:1;overflow-y:auto;padding:1.5rem 2rem}
+
+.sidebar-title{font-size:.68rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);padding:.25rem .5rem;margin:.75rem 0 .3rem}
+.sidebar-item{display:flex;align-items:center;gap:.6rem;padding:.55rem .75rem;border-radius:8px;cursor:pointer;font-size:.85rem;color:var(--dim);transition:all .15s;margin-bottom:2px;border:1px solid transparent}
+.sidebar-item:hover{background:var(--s2);color:var(--text)}
+.sidebar-item.active{background:var(--s3);color:var(--accent);border-color:var(--border2)}
+.sidebar-item .icon{width:16px;text-align:center;flex-shrink:0}
+
+.panel{display:none}.panel.active{display:block}
+
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem}
+.section-title{font-size:1rem;font-weight:600;letter-spacing:-.3px}
+.section-sub{font-size:.78rem;color:var(--muted);margin-top:.15rem}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:1.25rem}
+.card-header{padding:.8rem 1.1rem;border-bottom:1px solid var(--border);font-size:.82rem;font-weight:600;color:var(--dim);display:flex;align-items:center;justify-content:space-between}
+table{width:100%;border-collapse:collapse;font-size:.82rem}
+thead th{padding:.65rem 1rem;text-align:left;font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);border-bottom:1px solid var(--border);white-space:nowrap}
+tbody td{padding:.7rem 1rem;border-bottom:1px solid var(--border);color:var(--dim)}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:var(--s2);color:var(--text)}
+.mono{font-family:'JetBrains Mono',monospace;font-size:.8rem}
+.amount-pos{color:var(--green)}.amount-neg{color:var(--red)}
+.badge{display:inline-block;padding:.18rem .55rem;border-radius:999px;font-size:.68rem;font-weight:600;letter-spacing:.04em}
+.badge-savings{background:rgba(77,159,255,.12);color:var(--blue)}
+.badge-checking{background:rgba(167,139,250,.12);color:var(--purple)}
+.badge-current{background:rgba(245,185,66,.12);color:var(--yellow)}
+.badge-active{background:rgba(34,211,165,.12);color:var(--green)}
+.badge-inactive{background:rgba(240,93,93,.12);color:var(--red)}
+.badge-deposit{background:rgba(34,211,165,.1);color:var(--green)}
+.badge-withdrawal{background:rgba(240,93,93,.1);color:var(--red)}
+.badge-transfer_out{background:rgba(245,185,66,.1);color:var(--yellow)}
+.badge-transfer_in{background:rgba(77,159,255,.1);color:var(--blue)}
+.badge-success{background:rgba(34,211,165,.1);color:var(--green)}
+.badge-failed{background:rgba(240,93,93,.1);color:var(--red)}
+.empty-row td{text-align:center;padding:2rem;color:var(--muted);font-size:.82rem}
+
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
+.form-full{grid-column:1/-1}
+.form-group{display:flex;flex-direction:column;gap:.35rem}
+.form-group label{font-size:.75rem;color:var(--muted);font-weight:500;letter-spacing:.03em}
+.form-group input,.form-group select,.form-group textarea{background:var(--s2);border:1px solid var(--border);border-radius:7px;padding:.6rem .85rem;color:var(--text);font-family:inherit;font-size:.85rem;outline:none;transition:border-color .2s}
+.form-group input:focus,.form-group select:focus{border-color:var(--accent)}
+.field-err{color:var(--red);font-size:.72rem;margin-top:.15rem;min-height:1rem}
+.form-actions{display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.1rem}
+
+.btn{padding:.55rem 1.1rem;border-radius:7px;font-family:inherit;font-size:.82rem;font-weight:600;cursor:pointer;border:none;transition:all .2s;display:inline-flex;align-items:center;gap:.4rem}
+.btn-primary{background:var(--accent2);color:#fff}.btn-primary:hover{background:var(--accent);box-shadow:0 0 16px rgba(0,200,255,.25)}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}.btn-ghost:hover{border-color:var(--border2);color:var(--text)}
+.btn-danger{background:rgba(240,93,93,.1);color:var(--red);border:1px solid rgba(240,93,93,.2)}.btn-danger:hover{background:rgba(240,93,93,.2)}
+.btn-success{background:rgba(34,211,165,.1);color:var(--green);border:1px solid rgba(34,211,165,.2)}.btn-success:hover{background:rgba(34,211,165,.2)}
+.btn-sm{padding:.3rem .7rem;font-size:.75rem}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+.alert{padding:.75rem 1rem;border-radius:8px;font-size:.82rem;margin-bottom:.75rem;display:flex;align-items:flex-start;gap:.5rem}
+.alert-error{background:rgba(240,93,93,.08);border:1px solid rgba(240,93,93,.2);color:var(--red)}
+.alert-success{background:rgba(34,211,165,.08);border:1px solid rgba(34,211,165,.2);color:var(--green)}
+
+.detail-bar{background:var(--s2);border:1px solid var(--border);border-radius:var(--radius);padding:1rem 1.25rem;margin-bottom:1.25rem;display:flex;gap:2rem;flex-wrap:wrap}
+.detail-item{display:flex;flex-direction:column;gap:.25rem}
+.detail-label{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.detail-val{font-family:'JetBrains Mono',monospace;font-size:.9rem}
+
+#toast{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--s3);border:1px solid var(--border2);border-radius:9px;padding:.75rem 1.1rem;font-size:.82rem;z-index:9999;display:none;align-items:center;gap:.5rem;max-width:360px;box-shadow:var(--shadow);animation:toastIn .2s ease}
+@keyframes toastIn{from{transform:translateX(20px);opacity:0}to{transform:none;opacity:1}}
+#toast.show{display:flex}
+#toast.t-success{border-left:3px solid var(--green)}
+#toast.t-error{border-left:3px solid var(--red)}
+#toast.t-info{border-left:3px solid var(--blue)}
+
+.spin{width:14px;height:14px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.report-item{display:flex;align-items:center;justify-content:space-between;padding:.65rem 1rem;border-bottom:1px solid var(--border);font-size:.82rem}
+.report-item:last-child{border-bottom:none}
+.report-name{font-family:'JetBrains Mono',monospace;color:var(--dim);font-size:.78rem}
+.report-content{font-family:'JetBrains Mono',monospace;font-size:.74rem;white-space:pre-wrap;background:var(--bg);padding:1rem;border-radius:7px;max-height:400px;overflow:auto;color:var(--dim);line-height:1.6;border:1px solid var(--border)}
+
+@media(max-width:900px){.stats-bar{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.stats-bar{grid-template-columns:1fr 1fr}.form-grid{grid-template-columns:1fr}.main{padding:1rem}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🏦 <span>Banking Simulator</span></div>
+  <div class="header-nav">
+    <button class="nav-btn" data-page="dashboard"     onclick="showPage('dashboard')">Dashboard</button>
+    <button class="nav-btn" data-page="accounts"      onclick="showPage('accounts')">Accounts</button>
+    <button class="nav-btn" data-page="transactions"  onclick="showPage('transactions')">Transactions</button>
+    <button class="nav-btn" data-page="reports"       onclick="showPage('reports')">Reports</button>
+  </div>
+  <a class="h2-link" href="/h2-console" target="_blank">H2 Console ↗</a>
+</header>
+
+<div class="stats-bar">
+  <div class="stat accounts"><div class="stat-label">Total Accounts</div><div class="stat-value" id="s-accounts">—</div></div>
+  <div class="stat txns">    <div class="stat-label">Transactions</div>  <div class="stat-value" id="s-txns">—</div></div>
+  <div class="stat alerts">  <div class="stat-label">Low Balance</div>   <div class="stat-value" id="s-alerts">—</div></div>
+</div>
+
+<div class="app">
+<nav class="sidebar">
+  <div class="sidebar-title">Accounts</div>
+  <div class="sidebar-item" data-page="dashboard"      onclick="showPage('dashboard')"><span class="icon">⊞</span><span>Dashboard</span></div>
+  <div class="sidebar-item" data-page="accounts"       onclick="showPage('accounts')"><span class="icon">👤</span><span>All Accounts</span></div>
+  <div class="sidebar-item" data-page="new-account"    onclick="showPage('new-account')"><span class="icon">＋</span><span>New Account</span></div>
+  <div class="sidebar-title">Transactions</div>
+  <div class="sidebar-item" data-page="transactions"   onclick="showPage('transactions')"><span class="icon">↕</span><span>All Transactions</span></div>
+  <div class="sidebar-item" data-page="deposit"        onclick="showPage('deposit')"><span class="icon">↓</span><span>Deposit</span></div>
+  <div class="sidebar-item" data-page="withdraw"       onclick="showPage('withdraw')"><span class="icon">↑</span><span>Withdraw</span></div>
+  <div class="sidebar-item" data-page="transfer"       onclick="showPage('transfer')"><span class="icon">⇄</span><span>Transfer</span></div>
+  <div class="sidebar-title">Reports</div>
+  <div class="sidebar-item" data-page="reports"        onclick="showPage('reports')"><span class="icon">📄</span><span>Reports</span></div>
+  <div class="sidebar-item" data-page="alerts"         onclick="showPage('alerts')"><span class="icon">⚠</span><span>Low Balance</span></div>
+</nav>
+
+<main class="main">
+
+<!-- ══ DASHBOARD ══════════════════════════════════════════════════ -->
+<div class="panel" id="page-dashboard">
+  <div class="section-header">
+    <div><div class="section-title">Dashboard</div><div class="section-sub">Overview of all banking activity</div></div>
+    <button class="btn btn-ghost btn-sm" onclick="refreshStats();loadDashAccounts();loadDashTxns()">↻ Refresh</button>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem">
+    <div class="card">
+      <div class="card-header">Recent Accounts <button class="btn btn-ghost btn-sm" onclick="showPage('accounts')">View all →</button></div>
+      <table><thead><tr><th>Account #</th><th>Holder</th><th>Balance</th><th>Type</th></tr></thead>
+      <tbody id="dash-accounts"><tr class="empty-row"><td colspan="4"><span class="spin"></span></td></tr></tbody></table>
+    </div>
+    <div class="card">
+      <div class="card-header">Recent Transactions <button class="btn btn-ghost btn-sm" onclick="showPage('transactions')">View all →</button></div>
+      <table><thead><tr><th>Type</th><th>Amount</th><th>Account</th><th>Status</th></tr></thead>
+      <tbody id="dash-txns"><tr class="empty-row"><td colspan="4"><span class="spin"></span></td></tr></tbody></table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header">Quick Actions</div>
+    <div style="padding:1rem;display:flex;gap:.75rem;flex-wrap:wrap">
+      <button class="btn btn-success" onclick="showPage('deposit')">↓ Deposit</button>
+      <button class="btn btn-danger"  onclick="showPage('withdraw')">↑ Withdraw</button>
+      <button class="btn btn-primary" onclick="showPage('transfer')">⇄ Transfer</button>
+      <button class="btn btn-ghost"   onclick="showPage('new-account')">＋ New Account</button>
+      <button class="btn btn-ghost"   onclick="genSummary()">📄 Generate Summary</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ACCOUNTS ═══════════════════════════════════════════════════ -->
+<div class="panel" id="page-accounts">
+  <div class="section-header">
+    <div><div class="section-title">Accounts</div><div class="section-sub">Manage all bank accounts</div></div>
+    <button class="btn btn-primary btn-sm" onclick="showPage('new-account')">＋ New Account</button>
+  </div>
+  <div class="card">
+    <table><thead><tr><th>Account #</th><th>Holder</th><th>Email</th><th>Type</th><th>Balance</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody id="accounts-table"><tr class="empty-row"><td colspan="7"><span class="spin"></span></td></tr></tbody></table>
+  </div>
+</div>
+
+<!-- ══ ACCOUNT DETAIL ══════════════════════════════════════════════ -->
+<div class="panel" id="page-account-detail">
+  <div class="section-header">
+    <div><div class="section-title" id="detail-title">Account Detail</div><div class="section-sub" id="detail-sub"></div></div>
+    <button class="btn btn-ghost btn-sm" onclick="showPage('accounts')">← Back to Accounts</button>
+  </div>
+  <div class="detail-bar" id="detail-bar"></div>
+  <div style="display:flex;gap:.5rem;margin-bottom:1.25rem">
+    <button class="btn btn-success btn-sm" id="detail-deposit-btn" onclick="">↓ Deposit</button>
+    <button class="btn btn-danger  btn-sm" id="detail-withdraw-btn" onclick="">↑ Withdraw</button>
+    <button class="btn btn-ghost   btn-sm" id="detail-stmt-btn" onclick="">📄 Statement</button>
+  </div>
+  <div class="card">
+    <div class="card-header" id="detail-txn-header">Transaction History</div>
+    <table><thead><tr><th>Txn ID</th><th>Type</th><th>Amount</th><th>Balance After</th><th>Description</th><th>Status</th><th>Date</th></tr></thead>
+    <tbody id="detail-txns"><tr class="empty-row"><td colspan="7">Loading…</td></tr></tbody></table>
+  </div>
+</div>
+
+<!-- ══ NEW ACCOUNT ══════════════════════════════════════════════════ -->
+<div class="panel" id="page-new-account">
+  <div class="section-header">
+    <div><div class="section-title">Create New Account</div><div class="section-sub">Fill in the details below</div></div>
+    <button class="btn btn-ghost btn-sm" onclick="showPage('accounts')">← Back</button>
+  </div>
+  <div class="card" style="max-width:540px">
+    <div class="card-header">Account Details</div>
+    <div style="padding:1.25rem">
+      <div id="ca-result"></div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Full Name *</label>
+          <input id="ca-name" placeholder="e.g. Raj Kumar" autocomplete="off"/>
+          <div class="field-err" id="err-ca-name"></div>
+        </div>
+        <div class="form-group">
+          <label>Email *</label>
+          <input id="ca-email" type="email" placeholder="e.g. raj@example.com" autocomplete="off"/>
+          <div class="field-err" id="err-ca-email"></div>
+        </div>
+        <div class="form-group">
+          <label>Initial Balance (₹)</label>
+          <input id="ca-balance" type="number" min="0" step="0.01" value="0"/>
+        </div>
+        <div class="form-group">
+          <label>Account Type</label>
+          <select id="ca-type">
+            <option value="SAVINGS">Savings</option>
+            <option value="CHECKING">Checking</option>
+            <option value="CURRENT">Current</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-ghost" onclick="resetCreateForm()">Clear</button>
+        <button class="btn btn-primary" id="ca-btn" onclick="createAccount()">Create Account</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TRANSACTIONS ════════════════════════════════════════════════ -->
+<div class="panel" id="page-transactions">
+  <div class="section-header">
+    <div><div class="section-title">Transactions</div><div class="section-sub">Full transaction ledger</div></div>
+    <input id="tx-filter" placeholder="Filter by account #…"
+      style="background:var(--s2);border:1px solid var(--border);border-radius:7px;padding:.4rem .8rem;color:var(--text);font-family:inherit;font-size:.8rem;outline:none;width:200px"
+      oninput="filterTxns(this.value)"/>
+  </div>
+  <div class="card">
+    <table><thead><tr><th>Txn ID</th><th>Account</th><th>Type</th><th>Amount</th><th>Balance After</th><th>Description</th><th>Status</th><th>Date</th></tr></thead>
+    <tbody id="txns-table"><tr class="empty-row"><td colspan="8"><span class="spin"></span></td></tr></tbody></table>
+  </div>
+</div>
+
+<!-- ══ DEPOSIT ═════════════════════════════════════════════════════ -->
+<div class="panel" id="page-deposit">
+  <div class="section-header">
+    <div><div class="section-title">Deposit Funds</div></div>
+    <button class="btn btn-ghost btn-sm" onclick="showPage('dashboard')">← Back</button>
+  </div>
+  <div class="card" style="max-width:480px">
+    <div class="card-header">Deposit Details</div>
+    <div style="padding:1.25rem">
+      <div id="dep-result"></div>
+      <div class="form-grid">
+        <div class="form-group form-full"><label>Account Number *</label><input id="dep-acc" placeholder="ACC123456789"/></div>
+        <div class="form-group"><label>Amount (₹) *</label><input id="dep-amount" type="number" min="0.01" step="0.01" placeholder="0.00"/></div>
+        <div class="form-group"><label>Description</label><input id="dep-desc" placeholder="e.g. Salary credit"/></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-ghost" onclick="resetForm('dep-acc','dep-amount','dep-desc');document.getElementById('dep-result').innerHTML=''">Clear</button>
+        <button class="btn btn-success" id="dep-btn" onclick="doDeposit()">↓ Deposit</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ WITHDRAW ════════════════════════════════════════════════════ -->
+<div class="panel" id="page-withdraw">
+  <div class="section-header">
+    <div><div class="section-title">Withdraw Funds</div></div>
+    <button class="btn btn-ghost btn-sm" onclick="showPage('dashboard')">← Back</button>
+  </div>
+  <div class="card" style="max-width:480px">
+    <div class="card-header">Withdrawal Details</div>
+    <div style="padding:1.25rem">
+      <div id="wdw-result"></div>
+      <div class="form-grid">
+        <div class="form-group form-full"><label>Account Number *</label><input id="wdw-acc" placeholder="ACC123456789"/></div>
+        <div class="form-group"><label>Amount (₹) *</label><input id="wdw-amount" type="number" min="0.01" step="0.01" placeholder="0.00"/></div>
+        <div class="form-group"><label>Description</label><input id="wdw-desc" placeholder="e.g. ATM withdrawal"/></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-ghost" onclick="resetForm('wdw-acc','wdw-amount','wdw-desc');document.getElementById('wdw-result').innerHTML=''">Clear</button>
+        <button class="btn btn-danger" id="wdw-btn" onclick="doWithdraw()">↑ Withdraw</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TRANSFER ════════════════════════════════════════════════════ -->
+<div class="panel" id="page-transfer">
+  <div class="section-header">
+    <div><div class="section-title">Transfer Funds</div></div>
+    <button class="btn btn-ghost btn-sm" onclick="showPage('dashboard')">← Back</button>
+  </div>
+  <div class="card" style="max-width:480px">
+    <div class="card-header">Transfer Details</div>
+    <div style="padding:1.25rem">
+      <div id="tr-result"></div>
+      <div class="form-grid">
+        <div class="form-group"><label>From Account *</label><input id="tr-from" placeholder="ACC123456789"/></div>
+        <div class="form-group"><label>To Account *</label><input id="tr-to" placeholder="ACC987654321"/></div>
+        <div class="form-group"><label>Amount (₹) *</label><input id="tr-amount" type="number" min="0.01" step="0.01" placeholder="0.00"/></div>
+        <div class="form-group"><label>Description</label><input id="tr-desc" placeholder="e.g. Monthly rent"/></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-ghost" onclick="resetForm('tr-from','tr-to','tr-amount','tr-desc');document.getElementById('tr-result').innerHTML=''">Clear</button>
+        <button class="btn btn-primary" id="tr-btn" onclick="doTransfer()">⇄ Transfer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ REPORTS ═════════════════════════════════════════════════════ -->
+<div class="panel" id="page-reports">
+  <div class="section-header">
+    <div><div class="section-title">Reports</div><div class="section-sub">Generate and view text reports or download Excel spreadsheets</div></div>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+      <button class="btn btn-ghost btn-sm" onclick="genSummary()">📄 Text Summary</button>
+      <button class="btn btn-ghost btn-sm" onclick="genSummaryXlsx()">📊 Excel Summary</button>
+      <button class="btn btn-ghost btn-sm" onclick="loadReports()">↻ Refresh</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header">Text Reports (.txt) — click View to read inline</div>
+    <div id="reports-list"><div style="padding:1.5rem;text-align:center;color:var(--muted);font-size:.82rem">Loading…</div></div>
+  </div>
+  <div class="card" style="margin-top:1rem">
+    <div class="card-header">Spreadsheet Reports (.xlsx) — click Download to save</div>
+    <div id="xlsx-list"><div style="padding:1.5rem;text-align:center;color:var(--muted);font-size:.82rem">Loading…</div></div>
+  </div>
+</div>
+
+<!-- ── Report Modal ── -->
+<div id="report-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;padding:2rem;overflow:auto">
+  <div style="background:var(--s1);border:1px solid var(--border);border-radius:var(--radius);max-width:900px;margin:0 auto;box-shadow:0 8px 32px rgba(0,0,0,.4)">
+    <div style="background:var(--s2);border-bottom:1px solid var(--border);padding:.85rem 1.2rem;display:flex;justify-content:space-between;align-items:center;border-radius:var(--radius) var(--radius) 0 0">
+      <span id="report-modal-name" style="font-family:monospace;font-size:.82rem;color:var(--muted)"></span>
+      <button class="btn btn-ghost btn-sm" onclick="document.getElementById('report-modal').style.display='none'">✕ Close</button>
+    </div>
+    <div id="report-modal-content" style="font-family:'JetBrains Mono',monospace;font-size:.74rem;white-space:pre-wrap;background:var(--bg);padding:1.2rem;max-height:72vh;overflow:auto;color:var(--dim);line-height:1.7;border-radius:0 0 var(--radius) var(--radius)"></div>
+  </div>
+</div>
+
+<!-- ══ ALERTS ══════════════════════════════════════════════════════ -->
+<div class="panel" id="page-alerts">
+  <div class="section-header">
+    <div><div class="section-title">Low Balance Alerts</div><div class="section-sub">Accounts below ₹500 threshold</div></div>
+    <button class="btn btn-ghost btn-sm" onclick="loadAlerts()">↻ Refresh</button>
+  </div>
+  <div class="card">
+    <table><thead><tr><th>Account #</th><th>Holder</th><th>Balance</th><th>Type</th><th>Action</th></tr></thead>
+    <tbody id="alerts-table"><tr class="empty-row"><td colspan="5"><span class="spin"></span></td></tr></tbody></table>
+  </div>
+</div>
+
+</main>
+</div>
+<div id="toast"></div>
+
+<script>
+const API = '/api';
+let allTxns = [];
+
+// ── API ────────────────────────────────────────────────────────────
+async function req(method, url, body) {
+  const r = await fetch(url, {
+    method,
+    headers: {'Content-Type': 'application/json'},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const text = await r.text();
+  const data = text ? JSON.parse(text) : null;
+  if (!r.ok) {
+    const msg = data?.fieldErrors
+      ? Object.entries(data.fieldErrors).map(([k,v]) => `${k}: ${v}`).join(' | ')
+      : (data?.message || `Error ${r.status}`);
+    throw { status: r.status, message: msg, data };
+  }
+  return data;
+}
+
+// ── NAVIGATION ─────────────────────────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-item').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+
+  const panel = document.getElementById('page-' + id);
+  if (panel) panel.classList.add('active');
+
+  document.querySelectorAll(`[data-page="${id}"]`).forEach(el => el.classList.add('active'));
+
+  const loaders = {
+    dashboard:   () => { loadDashAccounts(); loadDashTxns(); refreshStats(); },
+    accounts:    loadAccounts,
+    transactions:loadTxns,
+    reports:     loadReports,
+    alerts:      loadAlerts,
+  };
+  if (loaders[id]) loaders[id]();
+}
+
+// ── STATS ──────────────────────────────────────────────────────────
+async function refreshStats() {
+  try {
+    const [summary, txns, alerts] = await Promise.all([
+      req('GET', `${API}/accounts/summary`),
+      req('GET', `${API}/transactions`),
+      req('GET', `${API}/reports/alerts/low-balance`)
+    ]);
+    set('s-accounts', summary.totalAccounts ?? '—');
+    set('s-txns',     txns.length);
+    set('s-alerts',   alerts.length);
+  } catch(_) {}
+}
+
+// ── DASHBOARD ──────────────────────────────────────────────────────
+async function loadDashAccounts() {
+  const tbody = document.getElementById('dash-accounts');
+  try {
+    const list = await req('GET', `${API}/accounts`);
+    if (!list.length) { tbody.innerHTML = '<tr class="empty-row"><td colspan="4">No accounts yet</td></tr>'; return; }
+    tbody.innerHTML = list.slice(0,5).map(a => `
+      <tr>
+        <td class="mono">${a.accountNumber}</td>
+        <td>${esc(a.holderName)}</td>
+        <td class="mono ${a.balance < 500 ? 'amount-neg':'amount-pos'}">₹${fmt(a.balance)}</td>
+        <td><span class="badge badge-${a.accountType.toLowerCase()}">${a.accountType}</span></td>
+      </tr>`).join('');
+  } catch(e) { tbody.innerHTML = `<tr class="empty-row"><td colspan="4">Error loading</td></tr>`; }
+}
+
+async function loadDashTxns() {
+  const tbody = document.getElementById('dash-txns');
+  try {
+    const list = await req('GET', `${API}/transactions`);
+    if (!list.length) { tbody.innerHTML = '<tr class="empty-row"><td colspan="4">No transactions yet</td></tr>'; return; }
+    tbody.innerHTML = list.slice(0,6).map(t => `
+      <tr>
+        <td><span class="badge badge-${t.type.toLowerCase()}">${t.type.replace('_',' ')}</span></td>
+        <td class="mono ${['DEPOSIT','TRANSFER_IN'].includes(t.type)?'amount-pos':'amount-neg'}">₹${fmt(t.amount)}</td>
+        <td class="mono">${t.account?.accountNumber ?? '—'}</td>
+        <td><span class="badge badge-${t.status.toLowerCase()}">${t.status}</span></td>
+      </tr>`).join('');
+  } catch(e) { tbody.innerHTML = `<tr class="empty-row"><td colspan="4">Error loading</td></tr>`; }
+}
+
+// ── ACCOUNTS ───────────────────────────────────────────────────────
+async function loadAccounts() {
+  const tbody = document.getElementById('accounts-table');
+  try {
+    const list = await req('GET', `${API}/accounts`);
+    if (!list.length) { tbody.innerHTML = '<tr class="empty-row"><td colspan="7">No accounts found</td></tr>'; return; }
+    tbody.innerHTML = list.map(a => `
+      <tr>
+        <td class="mono">${a.accountNumber}</td>
+        <td>${esc(a.holderName)}</td>
+        <td>${esc(a.email)}</td>
+        <td><span class="badge badge-${a.accountType.toLowerCase()}">${a.accountType}</span></td>
+        <td class="mono ${a.balance < 500 ? 'amount-neg':'amount-pos'}">₹${fmt(a.balance)}</td>
+        <td><span class="badge badge-${a.active?'active':'inactive'}">${a.active?'ACTIVE':'INACTIVE'}</span></td>
+        <td style="white-space:nowrap">
+          <button class="btn btn-ghost btn-sm" onclick="viewAccount('${a.accountNumber}')">View</button>
+          ${a.active
+            ? `<button class="btn btn-danger btn-sm" onclick="toggleAcc('${a.accountNumber}','deactivate')">Deactivate</button>`
+            : `<button class="btn btn-success btn-sm" onclick="toggleAcc('${a.accountNumber}','reactivate')">Reactivate</button>`}
+        </td>
+      </tr>`).join('');
+  } catch(e) { toast(e.message,'error'); }
+}
+
+async function toggleAcc(accNum, action) {
+  try {
+    await req('PUT', `${API}/accounts/${accNum}/${action}`);
+    toast(`Account ${action}d`, 'success');
+    loadAccounts(); refreshStats();
+  } catch(e) { toast(e.message,'error'); }
+}
+
+async function viewAccount(accNum) {
+  try {
+    const [a, txns] = await Promise.all([
+      req('GET', `${API}/accounts/${accNum}`),
+      req('GET', `${API}/transactions/account/${accNum}`)
+    ]);
+
+    set('detail-title', esc(a.holderName));
+    set('detail-sub', a.accountNumber);
+    document.getElementById('detail-bar').innerHTML = `
+      <div class="detail-item"><div class="detail-label">Account #</div><div class="detail-val">${a.accountNumber}</div></div>
+      <div class="detail-item"><div class="detail-label">Balance</div><div class="detail-val" style="color:var(--green)">₹${fmt(a.balance)}</div></div>
+      <div class="detail-item"><div class="detail-label">Type</div><div class="detail-val">${a.accountType}</div></div>
+      <div class="detail-item"><div class="detail-label">Status</div><div class="detail-val">${a.active?'✓ Active':'✗ Inactive'}</div></div>
+      <div class="detail-item"><div class="detail-label">Email</div><div class="detail-val">${esc(a.email)}</div></div>
+      <div class="detail-item"><div class="detail-label">Opened</div><div class="detail-val">${fmtDate(a.createdAt)}</div></div>`;
+
+    document.getElementById('detail-deposit-btn').onclick  = () => { document.getElementById('dep-acc').value = accNum; showPage('deposit'); };
+    document.getElementById('detail-withdraw-btn').onclick = () => { document.getElementById('wdw-acc').value = accNum; showPage('withdraw'); };
+    document.getElementById('detail-stmt-btn').onclick     = () => genStatement(accNum);
+    set('detail-txn-header', `Transaction History (${txns.length})`);
+
+    const tbody = document.getElementById('detail-txns');
+    if (!txns.length) { tbody.innerHTML = '<tr class="empty-row"><td colspan="7">No transactions</td></tr>'; }
+    else tbody.innerHTML = txns.map(t => `
+      <tr>
+        <td class="mono" style="font-size:.7rem">${t.transactionId}</td>
+        <td><span class="badge badge-${t.type.toLowerCase()}">${t.type.replace('_',' ')}</span></td>
+        <td class="mono ${['DEPOSIT','TRANSFER_IN'].includes(t.type)?'amount-pos':'amount-neg'}">₹${fmt(t.amount)}</td>
+        <td class="mono">₹${fmt(t.balanceAfter)}</td>
+        <td>${esc(t.description||'—')}</td>
+        <td><span class="badge badge-${t.status.toLowerCase()}">${t.status}</span></td>
+        <td>${fmtDate(t.createdAt)}</td>
+      </tr>`).join('');
+
+    showPage('account-detail');
+  } catch(e) { toast(e.message,'error'); }
+}
+
+// ── CREATE ACCOUNT ─────────────────────────────────────────────────
+function resetCreateForm() {
+  ['ca-name','ca-email','ca-balance'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('ca-balance').value = '0';
+  document.getElementById('ca-type').value = 'SAVINGS';
+  document.getElementById('ca-result').innerHTML = '';
+  ['err-ca-name','err-ca-email'].forEach(id => document.getElementById(id).textContent = '');
+}
+
+async function createAccount() {
+  // Clear previous errors
+  ['err-ca-name','err-ca-email'].forEach(id => document.getElementById(id).textContent = '');
+  document.getElementById('ca-result').innerHTML = '';
+
+  const name    = val('ca-name');
+  const email   = val('ca-email');
+  const balance = val('ca-balance');
+  const type    = val('ca-type');
+
+  let valid = true;
+  if (!name)  { document.getElementById('err-ca-name').textContent  = 'Full name is required'; valid = false; }
+  if (!email) { document.getElementById('err-ca-email').textContent = 'Email is required'; valid = false; }
+  if (!valid) return;
+
+  const btn = document.getElementById('ca-btn');
+  btn.disabled = true;
+  const origText = btn.textContent;
+  btn.innerHTML = '<span class="spin"></span> Creating…';
+
+  try {
+    const acc = await req('POST', `${API}/accounts`, {
+      holderName:    name,
+      email:         email,
+      initialBalance: parseFloat(balance) || 0,
+      accountType:   type
+    });
+
+    document.getElementById('ca-result').innerHTML =
+      `<div class="alert alert-success">✓ Account <strong>${acc.accountNumber}</strong> created for ${esc(acc.holderName)}!</div>`;
+    toast(`Account ${acc.accountNumber} created!`, 'success');
+    resetCreateForm();
+    refreshStats();
+  } catch(e) {
+    // Show field-level errors if present
+    if (e.data?.fieldErrors) {
+      const fe = e.data.fieldErrors;
+      if (fe.holderName) document.getElementById('err-ca-name').textContent  = fe.holderName;
+      if (fe.email)      document.getElementById('err-ca-email').textContent = fe.email;
+    }
+    document.getElementById('ca-result').innerHTML =
+      `<div class="alert alert-error">✕ ${e.message}</div>`;
+    toast(e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = origText;
+  }
+}
+
+// ── TRANSACTIONS ───────────────────────────────────────────────────
+async function loadTxns() {
+  const tbody = document.getElementById('txns-table');
+  try {
+    allTxns = await req('GET', `${API}/transactions`);
+    renderTxns(allTxns);
+  } catch(e) { toast(e.message,'error'); }
+}
+
+function renderTxns(txns) {
+  const tbody = document.getElementById('txns-table');
+  if (!txns.length) { tbody.innerHTML = '<tr class="empty-row"><td colspan="8">No transactions found</td></tr>'; return; }
+  tbody.innerHTML = txns.map(t => `
+    <tr>
+      <td class="mono" style="font-size:.7rem">${t.transactionId}</td>
+      <td class="mono">${t.account?.accountNumber ?? '—'}</td>
+      <td><span class="badge badge-${t.type.toLowerCase()}">${t.type.replace('_',' ')}</span></td>
+      <td class="mono ${['DEPOSIT','TRANSFER_IN'].includes(t.type)?'amount-pos':'amount-neg'}">₹${fmt(t.amount)}</td>
+      <td class="mono">₹${fmt(t.balanceAfter)}</td>
+      <td>${esc(t.description||'—')}</td>
+      <td><span class="badge badge-${t.status.toLowerCase()}">${t.status}</span></td>
+      <td>${fmtDate(t.createdAt)}</td>
+    </tr>`).join('');
+}
+
+function filterTxns(q) {
+  const filtered = q.trim()
+    ? allTxns.filter(t => t.account?.accountNumber?.toLowerCase().includes(q.toLowerCase()))
+    : allTxns;
+  renderTxns(filtered);
+}
+
+// ── DEPOSIT ────────────────────────────────────────────────────────
+async function doDeposit() {
+  const acc = val('dep-acc'), amt = val('dep-amount'), desc = val('dep-desc');
+  document.getElementById('dep-result').innerHTML = '';
+  if (!acc || !amt || +amt <= 0) { toast('Account number and a positive amount are required','error'); return; }
+  await txAction('dep-btn', async () => {
+    const tx = await req('POST', `${API}/transactions/deposit`, {accountNumber:acc, amount:+amt, description:desc});
+    document.getElementById('dep-result').innerHTML =
+      `<div class="alert alert-success">✓ Deposited ₹${fmt(tx.amount)} — New balance: ₹${fmt(tx.balanceAfter)}</div>`;
+    toast('Deposit successful', 'success');
+    refreshStats();
+  }, 'dep-result');
+}
+
+// ── WITHDRAW ───────────────────────────────────────────────────────
+async function doWithdraw() {
+  const acc = val('wdw-acc'), amt = val('wdw-amount'), desc = val('wdw-desc');
+  document.getElementById('wdw-result').innerHTML = '';
+  if (!acc || !amt || +amt <= 0) { toast('Account number and a positive amount are required','error'); return; }
+  await txAction('wdw-btn', async () => {
+    const tx = await req('POST', `${API}/transactions/withdraw`, {accountNumber:acc, amount:+amt, description:desc});
+    document.getElementById('wdw-result').innerHTML =
+      `<div class="alert alert-success">✓ Withdrew ₹${fmt(tx.amount)} — New balance: ₹${fmt(tx.balanceAfter)}</div>`;
+    toast('Withdrawal successful', 'success');
+    refreshStats();
+  }, 'wdw-result');
+}
+
+// ── TRANSFER ───────────────────────────────────────────────────────
+async function doTransfer() {
+  const from = val('tr-from'), to = val('tr-to'), amt = val('tr-amount'), desc = val('tr-desc');
+  document.getElementById('tr-result').innerHTML = '';
+  if (!from || !to || !amt || +amt <= 0) { toast('Fill in all fields with a positive amount','error'); return; }
+  await txAction('tr-btn', async () => {
+    const txList = await req('POST', `${API}/transactions/transfer`, {fromAccountNumber:from, toAccountNumber:to, amount:+amt, description:desc});
+    document.getElementById('tr-result').innerHTML =
+      `<div class="alert alert-success">✓ Transferred ₹${fmt(txList[0].amount)} from ${from} → ${to}</div>`;
+    toast('Transfer successful', 'success');
+    refreshStats();
+  }, 'tr-result');
+}
+
+async function txAction(btnId, fn, resultId) {
+  const btn = document.getElementById(btnId);
+  const orig = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span>';
+  try {
+    await fn();
+  } catch(e) {
+    document.getElementById(resultId).innerHTML = `<div class="alert alert-error">✕ ${e.message}</div>`;
+    toast(e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = orig;
+  }
+}
+
+// ── REPORTS ────────────────────────────────────────────────────────
+async function loadReports() {
+  // Load .txt reports
+  const txtEl = document.getElementById('reports-list');
+  try {
+    const files = await req('GET', `${API}/reports/list`);
+    if (!files.length) {
+      txtEl.innerHTML = '<div style="padding:1.5rem;text-align:center;color:var(--muted);font-size:.82rem">No text reports yet. Click "Text Summary" to create one.</div>';
+    } else {
+      txtEl.innerHTML = [...files].sort().reverse().map(f =>
+        `<div class="report-item">
+          <span class="report-name">${f}</span>
+          <button class="btn btn-ghost btn-sm" onclick="readReport('${f}')">👁 View</button>
+        </div>`).join('');
+    }
+  } catch(e) { txtEl.innerHTML = `<div style="padding:1rem;color:var(--danger)">${e.message}</div>`; }
+
+  // Load .xlsx reports
+  const xlsxEl = document.getElementById('xlsx-list');
+  try {
+    const xlsxFiles = await req('GET', `${API}/reports/list/xlsx`);
+    if (!xlsxFiles.length) {
+      xlsxEl.innerHTML = '<div style="padding:1.5rem;text-align:center;color:var(--muted);font-size:.82rem">No spreadsheets yet. Click "Excel Summary" to create one.</div>';
+    } else {
+      xlsxEl.innerHTML = [...xlsxFiles].sort().reverse().map(f =>
+        `<div class="report-item">
+          <span class="report-name">${f}</span>
+          <a class="btn btn-ghost btn-sm" href="/api/reports/download/${encodeURIComponent(f)}" download="${f}">⬇ Download</a>
+        </div>`).join('');
+    }
+  } catch(e) { xlsxEl.innerHTML = `<div style="padding:1rem;color:var(--danger)">${e.message}</div>`; }
+}
+
+async function readReport(filename) {
+  try {
+    const content = await req('GET', `${API}/reports/${encodeURIComponent(filename)}`);
+    document.getElementById('report-modal-name').textContent = filename;
+    document.getElementById('report-modal-content').textContent = content;
+    document.getElementById('report-modal').style.display = 'block';
+    document.getElementById('report-modal').onclick = e => { if(e.target.id==='report-modal') e.target.style.display='none'; };
+    document.getElementById('report-modal').scrollTop = 0;
+  } catch(e) { toast('Could not load report: ' + e.message, 'error'); }
+}
+
+async function genSummary() {
+  try {
+    const r = await req('GET', `${API}/reports/summary`);
+    toast('Text summary generated: ' + r.filename, 'success');
+    loadReports();
+  } catch(e) { toast(e.message,'error'); }
+}
+
+async function genSummaryXlsx() {
+  try {
+    const r = await req('GET', `${API}/reports/summary/xlsx`);
+    toast('Excel summary generated: ' + r.filename + ' — click Download to save it', 'success');
+    loadReports();
+  } catch(e) { toast(e.message,'error'); }
+}
+
+async function genStatement(accNum) {
+  try {
+    const r = await req('GET', `${API}/reports/account/${accNum}/statement`);
+    toast('Statement: ' + r.filename, 'success');
+    if (document.getElementById('page-reports').classList.contains('active')) loadReports();
+  } catch(e) { toast(e.message,'error'); }
+}
+
+// ── ALERTS ─────────────────────────────────────────────────────────
+async function loadAlerts() {
+  const tbody = document.getElementById('alerts-table');
+  try {
+    const list = await req('GET', `${API}/reports/alerts/low-balance`);
+    if (!list.length) { tbody.innerHTML = '<tr class="empty-row"><td colspan="5">✓ All accounts above threshold</td></tr>'; return; }
+    tbody.innerHTML = list.map(a => `
+      <tr>
+        <td class="mono">${a.accountNumber}</td>
+        <td>${esc(a.holderName)}</td>
+        <td class="mono amount-neg">₹${fmt(a.balance)}</td>
+        <td><span class="badge badge-${a.accountType.toLowerCase()}">${a.accountType}</span></td>
+        <td><button class="btn btn-success btn-sm" onclick="document.getElementById('dep-acc').value='${a.accountNumber}';showPage('deposit')">Deposit</button></td>
+      </tr>`).join('');
+  } catch(e) { toast(e.message,'error'); }
+}
+
+// ── UTILS ──────────────────────────────────────────────────────────
+function val(id) { return (document.getElementById(id)?.value || '').trim(); }
+function set(id, html) { const el = document.getElementById(id); if(el) el.innerHTML = html; }
+function resetForm(...ids) { ids.forEach(id => { const el = document.getElementById(id); if(el) el.value=''; }); }
+function fmt(n) { return Number(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function fmtDate(s) { if(!s) return '—'; return new Date(s).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function toast(msg, type='info') {
+  const el = document.getElementById('toast');
+  const icons = {success:'✓',error:'✕',info:'ℹ'};
+  el.textContent = (icons[type]||'') + ' ' + msg;
+  el.className = `show t-${type}`;
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.className=''; }, 4500);
+}
+
+// ── BOOT ───────────────────────────────────────────────────────────
+showPage('dashboard');
+</script>
+</body>
+</html>
